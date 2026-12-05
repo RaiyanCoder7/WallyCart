@@ -8,10 +8,14 @@ WallyCart is a full-stack, health-focused e-commerce app. Shoppers can browse pr
 
 ## Screenshots
 
-<!-- Add 2-3 screenshots to a /docs folder and reference them here -->
-| Home | Cart / Checkout | Admin |
-|---|---|---|
-| _screenshot_ | _screenshot_ | _screenshot_ |
+### Storefront
+![WallyCart home page](docs/home.png)
+
+### Cart and checkout
+![WallyCart checkout](docs/checkout.png)
+
+### Admin order management
+![WallyCart admin dashboard](docs/admin.png)
 
 ## Features
 
