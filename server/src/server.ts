@@ -30,17 +30,35 @@ const ensureDatabaseConnected = (): Promise<void> => {
 // Security headers
 app.use(helmet());
 
-// Configure CORS.
-// Set FRONTEND_URL in your server environment when deploying.
+// Configure CORS for the production frontend, local development,
+// and HTTPS Preview deployments belonging to this Vercel project.
 const allowedOrigins = [
   "https://wallycart.vercel.app",
   "http://localhost:5173",
 ];
 
+const isAllowedOrigin = (origin: string): boolean => {
+  if (allowedOrigins.includes(origin)) {
+    return true;
+  }
+
+  try {
+    const url = new URL(origin);
+
+    return (
+      url.protocol === "https:" &&
+      url.hostname.startsWith("wallycart-") &&
+      url.hostname.endsWith("-raiyancoder7s-projects.vercel.app")
+    );
+  } catch {
+    return false;
+  }
+};
+
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) {
+      if (!origin || isAllowedOrigin(origin)) {
         callback(null, true);
       } else {
         callback(new Error("Origin not allowed by CORS"));
