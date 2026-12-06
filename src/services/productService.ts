@@ -9,7 +9,7 @@ interface ProductsResponse {
 }
 
 export const getProducts = async (): Promise<Product[]> => {
-  const response = await fetch(`${API_BASE_URL}/products`);
+    const response = await fetch(`${API_BASE_URL}/products?limit=100`);
 
   if (!response.ok) {
     throw new Error(`Failed to fetch products: ${response.status}`);
