@@ -50,6 +50,7 @@ type Product = {
   image: string;
   offer: string;
   healthScore: number;
+  stock: number;
 };
 
 type ProductsResponse = {
@@ -65,6 +66,7 @@ type ProductFormData = {
   image: string;
   offer: string;
   healthScore: string;
+  stock: string;
 };
 
 const emptyProductForm: ProductFormData = {
@@ -74,6 +76,7 @@ const emptyProductForm: ProductFormData = {
   image: "",
   offer: "",
   healthScore: "5",
+  stock: "0",
 };
 
 const nextStatuses: Record<OrderStatus, OrderStatus[]> = {
@@ -153,7 +156,7 @@ export default function AdminDashboardPage() {
     setProductError("");
 
     try {
-      const response = await apiFetch("/products");
+      const response = await apiFetch("/products?limit=100");
 
       if (response.status === 401 || response.status === 403) {
         navigate("/admin/login", { replace: true });
@@ -273,6 +276,7 @@ export default function AdminDashboardPage() {
       image: product.image,
       offer: product.offer ?? "",
       healthScore: String(product.healthScore),
+      stock: String(product.stock ?? 0),
     });
     setProductError("");
     setProductNotice("");
@@ -285,6 +289,7 @@ export default function AdminDashboardPage() {
 
     const price = Number(productForm.price);
     const healthScore = Number(productForm.healthScore);
+    const stock = Number(productForm.stock);
 
     if (
       productForm.name.trim().length < 2 ||
@@ -294,7 +299,9 @@ export default function AdminDashboardPage() {
       price <= 0 ||
       !Number.isFinite(healthScore) ||
       healthScore < 0 ||
-      healthScore > 10
+      healthScore > 10 ||
+      !Number.isInteger(stock) ||
+      stock < 0
     ) {
       setProductError(
         "Enter a valid name, category, image, positive price, and health score from 0 to 10."
@@ -309,6 +316,7 @@ export default function AdminDashboardPage() {
       image: productForm.image.trim(),
       offer: productForm.offer.trim(),
       healthScore,
+      stock,
     };
 
     setSavingProduct(true);
@@ -735,6 +743,23 @@ export default function AdminDashboardPage() {
                 />
               </label>
 
+              <label className="admin-product-field">
+                <span>Stock (units)</span>
+                <input
+                  required
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={productForm.stock}
+                  onChange={(event) =>
+                    setProductForm({
+                      ...productForm,
+                      stock: event.target.value,
+                    })
+                  }
+                />
+              </label>
+
               <label className="admin-product-field admin-product-field-wide">
                 <span>Image path or URL</span>
                 <input
@@ -831,6 +856,7 @@ export default function AdminDashboardPage() {
                         </span>
                         <span>Health score: {product.healthScore}/10</span>
                         {product.offer && <span>{product.offer}</span>}
+                        <span>Stock: {product.stock ?? 0}</span>
                       </div>
 
                       <p className="admin-muted">

@@ -12,7 +12,9 @@ export const createProductSchema = z.object({
 
   offer: z.string().trim().default(""),
 
-  healthScore: z.number().min(0).max(10),
+    healthScore: z.number().min(0).max(10),
+
+    stock: z.number().int("Stock must be a whole number").min(0, "Stock cannot be negative"),
 });
 
 

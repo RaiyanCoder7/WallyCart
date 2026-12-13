@@ -5,6 +5,24 @@ import Order from "../models/Order.js";
 import { createOrderSchema } from "../validators/orderValidator.js";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
+type ReservedItem = {
+  product: unknown;
+  quantity: number;
+};
+
+const restoreStock = async (reserved: ReservedItem[]): Promise<void> => {
+  for (const item of reserved) {
+    try {
+      await Product.updateOne(
+        { _id: item.product },
+        { $inc: { stock: item.quantity } }
+      );
+    } catch (error) {
+      console.error("Failed to restore stock for product:", item.product, error);
+    }
+  }
+};
+
 export const createOrder = async (
   req: Request,
   res: Response
@@ -83,22 +101,51 @@ export const createOrder = async (
       (subtotal + deliveryFee).toFixed(2)
     );
 
-    // 6. Save the order in MongoDB.
-    
+        // 6. Reserve stock atomically, one conditional update per item.
+    const reserved: ReservedItem[] = [];
+
+    for (const item of orderItems) {
+      const result = await Product.updateOne(
+        { _id: item.product, stock: { $gte: item.quantity } },
+        { $inc: { stock: -item.quantity } }
+      );
+
+      if (result.modifiedCount !== 1) {
+        await restoreStock(reserved);
+
+        res.status(409).json({
+          success: false,
+          message: `Not enough stock for "${item.name}".`,
+          productId: item.product,
+        });
+        return;
+      }
+
+      reserved.push({ product: item.product, quantity: item.quantity });
+    }
+
+    // 7. Save the order in MongoDB. Put stock back if saving fails.
     const accessToken = randomBytes(32).toString("hex");
 
     const accessTokenHash = createHash("sha256")
       .update(accessToken)
       .digest("hex");
 
-    const order = await Order.create({
-      customer,
-      items: orderItems,
-      subtotal,
-      deliveryFee,
-      totalAmount,
-      accessTokenHash,
-    });
+    let order;
+
+    try {
+      order = await Order.create({
+        customer,
+        items: orderItems,
+        subtotal,
+        deliveryFee,
+        totalAmount,
+        accessTokenHash,
+      });
+    } catch (saveError) {
+      await restoreStock(reserved);
+      throw saveError;
+    }
 
     const savedOrder = order.toObject();
 
@@ -257,6 +304,17 @@ export const updateOrderStatus = async (
 
     order.status = status as typeof order.status;
     await order.save();
+
+    // A cancelled order returns its items to stock. Cancelled is a final
+    // status, so this runs at most once per order.
+    if (status === "cancelled") {
+      await restoreStock(
+        order.items.map((item) => ({
+          product: item.product,
+          quantity: item.quantity,
+        }))
+      );
+    }
 
     const savedOrder = order.toObject();
     const { accessTokenHash: _hiddenHash, ...safeOrder } = savedOrder;

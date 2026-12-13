@@ -53,47 +53,50 @@ export const CartProvider = ({
     );
   }, [cartItems]);
 
-  const addToCart = (product: Product): void => {
+    const addToCart = (product: Product): void => {
     setCartItems((prev) => {
       const existingItem = prev.find(
         (item) => item.id === product.id
       );
 
       if (existingItem) {
+        if (
+          product.stock !== undefined &&
+          existingItem.quantity >= product.stock
+        ) {
+          return prev;
+        }
+
         return prev.map((item) =>
           item.id === product.id
-            ? {
-                ...item,
-                quantity: item.quantity + 1,
-              }
+            ? { ...item, quantity: item.quantity + 1 }
             : item
         );
       }
 
-      return [
-        ...prev,
-        {
-          ...product,
-          quantity: 1,
-        },
-      ];
+      if (product.stock !== undefined && product.stock < 1) {
+        return prev;
+      }
+
+      return [...prev, { ...product, quantity: 1 }];
     });
   };
 
-  const updateQuantity = (
+    const updateQuantity = (
     id: Product["id"],
     change: number
   ): void => {
     setCartItems((prev) =>
       prev
-        .map((item) =>
-          item.id === id
-            ? {
-                ...item,
-                quantity: item.quantity + change,
-              }
-            : item
-        )
+        .map((item) => {
+          if (item.id !== id) return item;
+
+          const next = item.quantity + change;
+          const capped =
+            item.stock !== undefined ? Math.min(next, item.stock) : next;
+
+          return { ...item, quantity: capped };
+        })
         .filter((item) => item.quantity > 0)
     );
   };

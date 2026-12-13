@@ -218,6 +218,17 @@ const ProductsPage = () => {
                   {product.name}
                 </button>
 
+                {product.stock !== undefined && product.stock < 1 && (
+                  <span className="stock-label stock-out">Out of stock</span>
+                )}
+
+                {product.stock !== undefined &&
+                  product.stock > 0 &&
+                  product.stock <= 5 && (
+                    <span className="stock-label stock-low">
+                      Only {product.stock} left
+                    </span>
+                  )}
                 <div className="featured-product-bottom">
                   <strong>₹{product.price}</strong>
 
@@ -225,6 +236,7 @@ const ProductsPage = () => {
                     type="button"
                     className="quick-add-button"
                     onClick={() => addToCart(product)}
+                    disabled={product.stock !== undefined && product.stock < 1}
                     aria-label={`Add ${product.name} to cart`}
                   >
                     +
