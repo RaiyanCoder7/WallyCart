@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   FaArrowLeft,
@@ -8,20 +8,75 @@ import {
   FaCheckCircle,
 } from "react-icons/fa";
 
-import products from "../data/products";
+import { getProductById } from "../services/productService";
 import { useCart } from "../context/CartContext";
+import type { Product } from "../types";
 
 const ProductDetailsPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { addToCart } = useCart();
 
+  const [product, setProduct] = useState<Product | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
 
-  const product = products.find(
-    (item) => item.id === Number(id)
-  );
+  useEffect(() => {
+    let cancelled = false;
+
+    const load = async () => {
+      if (!id) {
+        setLoading(false);
+        return;
+      }
+
+      try {
+        setLoading(true);
+        setError("");
+        const data = await getProductById(id);
+
+        if (!cancelled) {
+          setProduct(data);
+        }
+      } catch {
+        if (!cancelled) {
+          setError("Unable to load this product. Please try again.");
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    };
+
+    void load();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
+  if (loading) {
+    return (
+      <div className="product-not-found">
+        <p>Loading product...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="product-not-found">
+        <h2>Something went wrong</h2>
+        <p role="alert">{error}</p>
+        <button type="button" onClick={() => window.location.reload()}>
+          Retry
+        </button>
+      </div>
+    );
+  }
 
   if (!product) {
     return (
@@ -29,15 +84,15 @@ const ProductDetailsPage = () => {
         <h2>Product not found</h2>
         <p>The product you're looking for doesn't exist.</p>
 
-        <button
-          type="button"
-          onClick={() => navigate("/products")}
-        >
+        <button type="button" onClick={() => navigate("/products")}>
           Back to Products
         </button>
       </div>
     );
   }
+
+  const stock = product.stock ?? 0;
+  const outOfStock = stock < 1;
 
   const handleAddToCart = () => {
     for (let i = 0; i < quantity; i++) {
@@ -49,7 +104,6 @@ const ProductDetailsPage = () => {
 
   return (
     <div className="product-details-page">
-
       <button
         type="button"
         className="back-button"
@@ -60,35 +114,28 @@ const ProductDetailsPage = () => {
       </button>
 
       <div className="product-details">
-
-        {/* Product Image */}
         <div className="product-details-image">
-          <img
-            src={product.image}
-            alt={product.name}
-          />
+          <img src={product.image} alt={product.name} />
 
-          <span className="details-offer">
-            {product.offer}
-          </span>
+          {product.offer && (
+            <span className="details-offer">{product.offer}</span>
+          )}
         </div>
 
-        {/* Product Information */}
         <div className="product-details-info">
-
-          <span className="details-category">
-            {product.category}
-          </span>
+          <span className="details-category">{product.category}</span>
 
           <h1>{product.name}</h1>
 
-          <div className="details-price">
-            ₹{product.price}
-          </div>
+          <div className="details-price">₹{product.price}</div>
 
           <div className="details-rating">
             <FaCheckCircle />
-            Available in WallyCart
+            {outOfStock
+              ? "Currently out of stock"
+              : stock <= 5
+                ? `Only ${stock} left`
+                : "In stock"}
           </div>
 
           <p className="details-description">
@@ -119,8 +166,9 @@ const ProductDetailsPage = () => {
               <button
                 type="button"
                 onClick={() =>
-                  setQuantity((prev) => prev + 1)
+                  setQuantity((prev) => Math.min(stock, prev + 1))
                 }
+                disabled={outOfStock || quantity >= stock}
                 aria-label="Increase quantity"
               >
                 <FaPlus />
@@ -137,10 +185,15 @@ const ProductDetailsPage = () => {
             type="button"
             className="details-add-button"
             onClick={handleAddToCart}
+            disabled={outOfStock}
           >
             {added ? <FaCheckCircle /> : <FaShoppingCart />}
 
-            {added ? "Added to Cart" : "Add to Cart"}
+            {outOfStock
+              ? "Out of stock"
+              : added
+                ? "Added to Cart"
+                : "Add to Cart"}
           </button>
 
           {added && (
@@ -164,7 +217,6 @@ const ProductDetailsPage = () => {
               Cart updates instantly
             </div>
           </div>
-
         </div>
       </div>
     </div>

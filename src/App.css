@@ -1,4 +1,23 @@
-/* App.css */
+.stock-label {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-bottom: 6px;
+}
 
-/* Application-specific styles will live here.
-   Global styles are maintained in index.css. */
+.stock-out {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.stock-low {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.quick-add-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

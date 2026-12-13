@@ -6,6 +6,7 @@ export interface Product {
   image: string;
   offer: string;
   healthScore: number;
+  stock?: number;
 }
 
 
@@ -17,6 +18,7 @@ export interface ApiProduct {
   image: string;
   offer: string;
   healthScore: number;
+  stock: number;
 }
 
 export interface CartItem extends Product {
