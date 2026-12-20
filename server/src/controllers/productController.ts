@@ -17,8 +17,10 @@ export const getProducts = async (
     const filter: Record<string, unknown> = {};
 
     if (typeof search === "string" && search.trim()) {
+      const escaped = search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
       filter.name = {
-        $regex: search.trim(),
+        $regex: escaped,
         $options: "i",
       };
     }
