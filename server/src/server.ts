@@ -77,6 +77,7 @@ app.use(express.json({ limit: "100kb" }));
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 100,
+  skip: () => process.env.NODE_ENV === "test",
   validate: {
     forwardedHeader: false,
   },
@@ -146,7 +147,7 @@ app.use(
 export default app;
 
 // Start the local development server outside Vercel.
-if (!process.env.VERCEL) {
+if (!process.env.VERCEL && process.env.NODE_ENV !== "test") {
   const startServer = async (): Promise<void> => {
     try {
       await ensureDatabaseConnected();
